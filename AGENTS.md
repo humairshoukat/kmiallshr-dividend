@@ -21,3 +21,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Deploy production from `main` only. Never deploy a feature branch or unmerged local changes to production.
 - Use the Vercel Git integration so pushes and merges to `main` deploy automatically to `https://kmiallshr-dividend.vercel.app`.
 - Before a manual production deployment, fetch `origin` and verify that the working tree is clean and `HEAD` matches `origin/main`.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
