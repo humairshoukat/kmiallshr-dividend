@@ -1,4 +1,5 @@
 import stockData from "../../data/stocks.json";
+import etfData from "../../data/etfs.json";
 
 export type FiscalYearKey = `fy${string}`;
 
@@ -10,6 +11,7 @@ export type FiscalYearSummary = {
 };
 
 export type Stock = {
+  securityType: "company" | "etf";
   symbol: string;
   name: string;
   latestPrice: number;
@@ -27,41 +29,26 @@ export type Stock = {
   summary: Record<FiscalYearKey, FiscalYearSummary>;
 };
 
+type SnapshotRecord = Omit<Stock, "securityType" | "dividendPerShareBasis">;
+
+function toStock(record: SnapshotRecord, securityType: Stock["securityType"]): Stock {
+  return {
+    ...record,
+    securityType,
+    dividendPerShareBasis: "current-face-value",
+    summary: record.summary as Record<FiscalYearKey, FiscalYearSummary>,
+  };
+}
+
 export function getStocks(): Stock[] {
   return stockData
-    .map(
-      ({
-        symbol,
-        name,
-        latestPrice,
-        fiscalYearEndLabel,
-        sourceAsOf,
-        companyUrl,
-        indexUrl,
-        faceValue,
-        faceValueSourceUrl,
-        faceValueSourceAsOf,
-        faceValueSourcePage,
-        fiscalYears,
-        currentFiscalYear,
-        summary,
-      }) => ({
-        symbol,
-        name,
-        latestPrice,
-        fiscalYearEndLabel,
-        sourceAsOf,
-        companyUrl,
-        indexUrl,
-        faceValue,
-        faceValueSourceUrl,
-        faceValueSourceAsOf,
-        faceValueSourcePage,
-        fiscalYears,
-        currentFiscalYear,
-        dividendPerShareBasis: "current-face-value" as const,
-        summary: summary as Record<FiscalYearKey, FiscalYearSummary>,
-      }),
-    )
+    .map((record) => toStock(record, "company"))
     .sort((a, b) => a.symbol.localeCompare(b.symbol));
+}
+
+export function getDividendSecurities(): Stock[] {
+  return [
+    ...getStocks(),
+    ...etfData.map((record) => toStock(record, "etf")),
+  ].sort((a, b) => a.symbol.localeCompare(b.symbol));
 }

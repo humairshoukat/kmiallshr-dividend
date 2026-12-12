@@ -1,0 +1,112 @@
+[
+  {
+    "symbol": "MIIETF",
+    "name": "Mahaana Islamic Index ETF",
+    "latestPrice": 16.63,
+    "fiscalYearEndLabel": "June",
+    "sourceAsOf": "2026-12-11",
+    "companyUrl": "https://dps.psx.com.pk/etf/MIIETF",
+    "indexUrl": "https://www.psx.com.pk/psx/resources-and-tools/islamic-capital-market",
+    "fiscalYears": [
+      2025,
+      2026
+    ],
+    "currentFiscalYear": 2026,
+    "payouts": [
+      {
+        "announcedAt": "2025-06-17",
+        "periodLabel": "-",
+        "periodEnd": "2025-06-17",
+        "detail": "22.50%(I) (D)",
+        "bookClosure": "24/06/2025 - 26/06/2025",
+        "fiscalYear": 2025,
+        "dividendPercent": 22.5,
+        "dividendPerShare": 2.25
+      },
+      {
+        "announcedAt": "2026-06-15",
+        "periodLabel": "-",
+        "periodEnd": "2026-06-15",
+        "detail": "7.5%(i) (D)",
+        "bookClosure": "23/06/2026 - 24/06/2026",
+        "fiscalYear": 2026,
+        "dividendPercent": 7.5,
+        "dividendPerShare": 0.75
+      }
+    ],
+    "faceValue": 10,
+    "faceValueSourceUrl": "https://dps.psx.com.pk/download/quote/2026-12-10.pdf",
+    "faceValueSourceAsOf": "2026-12-10",
+    "faceValueSourcePage": 24,
+    "dividendPerShareBasis": "current-face-value",
+    "summary": {
+      "fy25": {
+        "payoutCount": 1,
+        "intervalLabel": "Single",
+        "totalDividendPercent": 22.5,
+        "totalDividendPerShare": 2.25
+      },
+      "fy26": {
+        "payoutCount": 1,
+        "intervalLabel": "Single",
+        "totalDividendPercent": 7.5,
+        "totalDividendPerShare": 0.75
+      }
+    }
+  },
+  {
+    "symbol": "MZNPETF",
+    "name": "Meezan Pakistan ETF",
+    "latestPrice": 17.98,
+    "fiscalYearEndLabel": "June",
+    "sourceAsOf": "2026-12-11",
+    "companyUrl": "https://dps.psx.com.pk/etf/MZNPETF",
+    "indexUrl": "https://www.psx.com.pk/psx/resources-and-tools/islamic-capital-market",
+    "fiscalYears": [
+      2025,
+      2026
+    ],
+    "currentFiscalYear": 2026,
+    "payouts": [
+      {
+        "announcedAt": "2025-06-25",
+        "periodLabel": "-",
+        "periodEnd": "2025-06-25",
+        "detail": "22.50%(i) (D)",
+        "bookClosure": "28/06/2025 - 28/06/2025",
+        "fiscalYear": 2025,
+        "dividendPercent": 22.5,
+        "dividendPerShare": 2.25
+      },
+      {
+        "announcedAt": "2026-06-22",
+        "periodLabel": "-",
+        "periodEnd": "2026-06-22",
+        "detail": "35%(i) (D)",
+        "bookClosure": "29/06/2026 - 29/06/2026",
+        "fiscalYear": 2026,
+        "dividendPercent": 35,
+        "dividendPerShare": 3.5
+      }
+    ],
+    "faceValue": 10,
+    "faceValueSourceUrl": "https://dps.psx.com.pk/download/quote/2026-12-10.pdf",
+    "faceValueSourceAsOf": "2026-12-10",
+    "faceValueSourcePage": 24,
+    "dividendPerShareBasis": "current-face-value",
+    "summary": {
+      "fy25": {
+        "payoutCount": 1,
+        "intervalLabel": "Single",
+        "totalDividendPercent": 22.5,
+        "totalDividendPerShare": 2.25
+      },
+      "fy26": {
+        "payoutCount": 1,
+        "intervalLabel": "Single",
+        "totalDividendPercent": 35,
+        "totalDividendPerShare": 3.5
+      }
+    }
+  }
+]

@@ -1,7 +1,8 @@
 # KMIALLSHR Dividend Board
 
-A Next.js dashboard for exploring cash dividends and current prices for companies
-in the Pakistan Stock Exchange (PSX) KMIALLSHR index.
+A Next.js dashboard for exploring cash dividends from Pakistan Stock Exchange
+(PSX) KMIALLSHR companies and Shariah-compliant ETFs, plus KMIALLSHR company
+prices.
 
 The project stores a committed PSX data snapshot, so the dashboard works without
 making requests to PSX at page-load time. Separate importer scripts refresh that
@@ -24,9 +25,10 @@ The Dividend Board running locally with the 3 November 2026 data snapshot.
 - Search by company name or symbol; separate multiple searches with commas, such as `FFC, EFERT, MARI`
 - Ranking by net dividend yield for the selected financial year
 
-The ranked table shows companies that paid a dividend in the selected year. The
-snapshot itself still contains every constituent returned by the KMIALLSHR index
-page, including companies with zero payouts.
+The ranked table shows KMIALLSHR companies and Shariah-compliant ETFs that paid
+a dividend in the selected year. The snapshot contains every constituent
+returned by the KMIALLSHR index page, including companies with zero payouts, as
+well as MIIETF and MZNPETF from PSX's Islamic ETF list.
 
 ### Price Snapshot (`/price-hikes`)
 
@@ -77,8 +79,8 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm start` | Serve a completed production build |
 | `npm run lint` | Lint application and importer code |
 | `npm run test:data` | Run data-parser unit tests |
-| `npm run data:fetch` | Refresh constituents, prices, and payouts from PSX |
-| `npm run data:face-values` | Fetch official company par values and recalculate the existing snapshot |
+| `npm run data:fetch` | Refresh constituents, ETF prices, and payouts from PSX |
+| `npm run data:face-values` | Fetch official company and ETF par values and recalculate both snapshots |
 | `npm run data:backfill` | Backfill 2025–2026 payouts from PSX archive PDFs through today |
 | `npm run data:refresh` | Refresh live data, then backfill historical announcements |
 
@@ -119,37 +121,44 @@ The importer uses official PSX pages and endpoints:
 - KMIALLSHR constituents and latest prices:
   `https://dps.psx.com.pk/indices/KMIALLSHR`
 - PSX-hosted company profile: `https://dps.psx.com.pk/company/<SYMBOL>`
+- PSX-hosted ETF profile and current price: `https://dps.psx.com.pk/etf/<SYMBOL>`
 - PSX payout feed: `https://dps.psx.com.pk/company/payouts`
-  (POST with the company page's `window.__ps._k` value in `X-Req-Id` and
+  (POST with the profile page's `window.__ps._k` value in `X-Req-Id` and
   `X-Requested-With: XMLHttpRequest`; requests without the ID return 404)
+- PSX's [Islamic capital market page](https://www.psx.com.pk/psx/resources-and-tools/islamic-capital-market)
+  lists the Shariah-compliant ETFs MIIETF and MZNPETF.
 - Historical announcement sheets:
   `https://dps.psx.com.pk/download/announce/<YYYY-MM-DD>.pdf`
 - Daily quotations, including the **Par Value Rs.** column for main-board,
   GEM, and non-compliant equities:
   `https://dps.psx.com.pk/download/quote/<YYYY-MM-DD>.pdf`
 
-`data/stocks.json` is the generated, committed snapshot consumed by the app.
+`data/stocks.json` and `data/etfs.json` are generated, committed snapshots
+consumed by the app.
 `npm run data:fetch` performs the following work:
 
-1. Downloads the current KMIALLSHR constituent list and latest prices.
+1. Downloads the current KMIALLSHR constituent list and latest prices, plus
+   current prices for MIIETF and MZNPETF from their PSX ETF pages.
 2. Downloads the most recent published PSX quotation PDF (looking back at most
-   14 days for weekends and holidays) and verifies that every constituent has a
-   readable par value. Missing values stop the import without changing the snapshot.
-3. Fetches each constituent's PSX profile and PSX payout rows. It does not open
-   company reports or attachments for dividends.
+   14 days for weekends and holidays) and verifies that every KMIALLSHR
+   constituent and ETF has a readable par value. Missing values stop the import
+   without changing the snapshots.
+3. Fetches each constituent's PSX profile and payout rows, and the two ETFs'
+   PSX payout rows. It does not use company reports or attachments for dividend
+   data.
 4. Keeps only announcements dated in calendar years 2025 and 2026 through today.
 5. Merges previously observed payouts from the existing snapshot, preserving
    records that may have rolled out of PSX's finite live feed.
 6. Reconciles archive copies and correction sheets with live payout events.
-7. Recalculates every dividend using that company's current official face value,
-   including previously saved and archived payouts.
-8. Writes the new snapshot atomically only after every constituent succeeds.
+7. Recalculates company and ETF dividends using their current official PSX face
+   values, including previously saved and archived payouts.
+8. Writes both snapshots only after every constituent and ETF succeeds.
 
-Each stock stores its face value, the quotation's actual publication date, source
-URL, PDF page, and dividend calculation basis. The face-value badge on both
-dashboards links directly to that source page. `npm run data:face-values` updates
-this metadata and dividend totals without re-fetching prices or payout feeds;
-their existing `sourceAsOf` date remains unchanged.
+Each stock and ETF stores its face value, the quotation's actual publication
+date, source URL, PDF page, and dividend calculation basis. The face-value badge
+links directly to that source page. `npm run data:face-values` updates both
+snapshots' metadata and dividend totals without re-fetching prices or payout
+feeds; their existing `sourceAsOf` dates remain unchanged.
 
 The archive backfill checks January 1, 2025 through today (capped at December 31, 2026).
 It downloads daily PSX PDFs into the ignored `tmp/` directory, extracts their
@@ -176,12 +185,12 @@ are recorded in [the dividend audit](docs/dividend-audit-2026-11-14.md).
 
 - Reporting years use one shared January–December cycle based on announcement
   dates in Pakistan time. An announcement dated January 1 through December 31,
-  2025 belongs to 2025, regardless of the company's own financial year end or
+  2025 belongs to 2025, regardless of the issuer's own financial year end or
   the accounting period covered by that dividend. Only 2025 and 2026 are retained.
-- PSX cash-dividend percentages are converted using each company's current
-  official par value: `dividend percent / 100 × company face value`. Values are
+- PSX cash-dividend percentages are converted using each company's or ETF unit's
+  current official par value: `dividend percent / 100 × face value`. Values are
   not limited to Rs 1, 2, 5, or 10; decimal par values are also supported.
-- Dividend amounts are **per current share**, to match the share basis of the
+- Dividend amounts are **per current share or ETF unit**, to match the basis of the
   latest market price. For example, 450% declared before a 5-for-1 split is
   Rs 45 per old Rs 10 share, equivalent to Rs 9 per current Rs 2 share. The
   importer stores Rs 9 for that comparison. It does not claim this was the
@@ -189,13 +198,13 @@ are recorded in [the dividend audit](docs/dividend-audit-2026-11-14.md).
 - This normalization addresses nominal share subdivisions. Bonus shares,
   rights, capital reductions, mergers, and changing historical holdings are not
   reconstructed as a total-return history.
-- In **Adjust**, choose **Cash per stock** or **Shares per stock**. Cash mode
+- In **Adjust**, choose **Cash per security** or **Shares or units per security**. Cash mode
   estimates shares as `investment / latest price`, including fractional shares.
   Shares mode applies the entered count, initially 1,000, to every displayed
-  stock. Switching modes preserves each input for the current page session.
-- Gross income is `shares held × dividend per current share`. The income total
-  includes only the displayed stocks. Percentage yields use the latest market
-  price in both modes.
+  stock or ETF. Switching modes preserves each input for the current page session.
+- Gross income is `shares or units held × dividend per share or unit`. The income
+  total includes only the displayed securities. Percentage yields use the latest
+  market price in both modes.
 - Net cash is gross dividend cash after the combined withholding-tax and zakat
   percentages entered in the dashboard.
 
@@ -205,7 +214,8 @@ are estimates for exploration, not tax or investment advice.
 ## Project structure
 
 ```text
-data/stocks.json                 Generated PSX snapshot
+data/stocks.json                 Generated KMIALLSHR company snapshot
+data/etfs.json                   Generated Shariah ETF snapshot
 scripts/fetch-psx-data.mjs       Live PSX importer
 scripts/fetch-psx-face-values.mjs Official quotation parser and face-value refresh
 scripts/psx-http.mjs             Shared paced PSX requests and retries

@@ -77,7 +77,7 @@ export function DividendDashboard({ stocks }: DividendDashboardProps) {
   const shares = Math.max(toNumber(shareCount), 0);
   const holdingDescription = holdingBasis === "cash"
     ? formatCurrency(investment, 0)
-    : `${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 4 }).format(shares)} ${shares === 1 ? "share" : "shares"}`;
+    : `${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 4 }).format(shares)} ${shares === 1 ? "share or ETF unit" : "shares or ETF units"}`;
   const wht = Math.max(toNumber(withholdingTax), 0);
   const zakat = Math.max(toNumber(zakatRate), 0);
   const combinedDeduction = Math.min((wht + zakat) / 100, 1);
@@ -95,6 +95,7 @@ export function DividendDashboard({ stocks }: DividendDashboardProps) {
         : 0;
 
       return {
+        securityType: stock.securityType,
         symbol: stock.symbol,
         name: stock.name,
         latestPrice: stock.latestPrice,
@@ -146,7 +147,7 @@ export function DividendDashboard({ stocks }: DividendDashboardProps) {
     <main className="shell">
       <header className="market-header">
         <div className="market-title">
-          <p className="eyebrow">Markets <span>/</span> KMIALLSHR</p>
+          <p className="eyebrow">Markets <span>/</span> KMIALLSHR + Shariah ETFs</p>
           <h1>Dividend overview<span className="heading-dot">.</span></h1>
           <p className="lede">A clearer view of your dividend income. Compare payouts, yields, and returns.</p>
         </div>
@@ -162,12 +163,12 @@ export function DividendDashboard({ stocks }: DividendDashboardProps) {
         <div className="ticker-item">
           <div className="stat-heading"><span className="stat-label">Dividend payers</span><Icon name="users" /></div>
           <strong>{derived.dividendPayers}<span className="stat-denominator">/ {stocks.length}</span></strong>
-          <span className="stat-detail">KMIALLSHR constituents in {activeTab.label}</span>
+          <span className="stat-detail">KMIALLSHR constituents + Shariah ETFs in {activeTab.label}</span>
         </div>
         <div className="ticker-item">
           <div className="stat-heading"><span className="stat-label">Estimated net income</span><Icon name="wallet" /></div>
           <strong className="cash-total">{formatCurrency(derived.totalNetCash, 0)}</strong>
-          <span className="stat-detail">{holdingDescription} per displayed stock</span>
+          <span className="stat-detail">{holdingDescription} per displayed security</span>
         </div>
         <div className="ticker-item is-primary">
           <div className="stat-heading"><span className="stat-label">Highest net yield</span><Icon name="arrow" /></div>
@@ -191,8 +192,8 @@ export function DividendDashboard({ stocks }: DividendDashboardProps) {
         </div>
         <label className="search-field">
           <Icon name="search" />
-          <input type="search" aria-label="Search symbol or company" value={search}
-            onChange={(event) => setSearch(event.target.value)} placeholder="Search stocks: FFC, MEBL…" title="Search symbols or company names, separated by commas" />
+          <input type="search" aria-label="Search symbol, company, or ETF" value={search}
+            onChange={(event) => setSearch(event.target.value)} placeholder="Search stocks or ETFs: FFC, MIIETF…" title="Search symbols or names, separated by commas" />
           {search && <button type="button" className="clear-search" onClick={() => setSearch("")} aria-label="Clear search">×</button>}
         </label>
       </section>
@@ -200,29 +201,29 @@ export function DividendDashboard({ stocks }: DividendDashboardProps) {
       <details className="assumptions-panel">
         <summary>
           <span className="assumptions-title"><Icon name="settings" /> Holding assumptions</span>
-          <span className="assumptions-preview">{holdingDescription} / stock <span>·</span> {formatPercent(wht, 0)} WHT <span>·</span> {formatPercent(zakat, 0)} zakat</span>
+          <span className="assumptions-preview">{holdingDescription} / security <span>·</span> {formatPercent(wht, 0)} WHT <span>·</span> {formatPercent(zakat, 0)} zakat</span>
           <span className="assumptions-edit">Adjust<Icon name="chevron" /></span>
         </summary>
         <div className="assumptions-content">
-          <p>Apply the same cash amount or share count to each displayed stock, then adjust your deductions.</p>
+          <p>Apply the same cash amount or share/unit count to each displayed security, then adjust your deductions.</p>
           <fieldset className="holding-basis">
             <legend>Calculate holdings using</legend>
             <div className="holding-options">
               <label className="holding-option">
                 <input type="radio" name="holding-basis" value="cash" checked={holdingBasis === "cash"} onChange={() => setHoldingBasis("cash")} />
-                <span>Cash per stock</span>
+                <span>Cash per security</span>
               </label>
               <label className="holding-option">
                 <input type="radio" name="holding-basis" value="shares" checked={holdingBasis === "shares"} onChange={() => setHoldingBasis("shares")} />
-                <span>Shares per stock</span>
+                <span>Shares or units per security</span>
               </label>
             </div>
           </fieldset>
           <div className="field-grid">
             {holdingBasis === "cash" ? (
-              <label className="field"><span>Investment per stock (Rs)</span><input type="number" min="0" step="any" inputMode="decimal" value={investmentAmount} onChange={(event) => setInvestmentAmount(event.target.value)} /></label>
+              <label className="field"><span>Investment per security (Rs)</span><input type="number" min="0" step="any" inputMode="decimal" value={investmentAmount} onChange={(event) => setInvestmentAmount(event.target.value)} /></label>
             ) : (
-              <label className="field"><span>Shares per stock</span><input type="number" min="0" step="any" inputMode="decimal" value={shareCount} onChange={(event) => setShareCount(event.target.value)} /></label>
+              <label className="field"><span>Shares or ETF units per security</span><input type="number" min="0" step="any" inputMode="decimal" value={shareCount} onChange={(event) => setShareCount(event.target.value)} /></label>
             )}
             <label className="field"><span>Withholding tax (%)</span><input inputMode="decimal" value={withholdingTax} onChange={(event) => setWithholdingTax(event.target.value)} /></label>
             <label className="field"><span>Zakat (%)</span><input inputMode="decimal" value={zakatRate} onChange={(event) => setZakatRate(event.target.value)} /></label>
@@ -233,15 +234,15 @@ export function DividendDashboard({ stocks }: DividendDashboardProps) {
       <section className="table-panel market-surface" aria-labelledby="dividend-table-title">
         <div className="table-header">
           <div><h2 id="dividend-table-title">Dividend performance <span className="count-badge">{derived.rows.length}</span></h2>
-            <p>Dividends per current share, ranked by {activeTab.label} net yield.</p></div>
+            <p>Dividends per current share or ETF unit, ranked by {activeTab.label} net yield.</p></div>
           <span className="table-context"><span className="status-dot" />{activeTab.label} {selectedYear === fiscalYearKey(currentFiscalYear) ? "year to date" : "full year"}</span>
         </div>
         <p className="mobile-table-hint">Scroll sideways to compare all columns<Icon name="chevron" /></p>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Dividend performance table, scroll horizontally for more columns">
           <table>
             <thead><tr>
-              <th scope="col">Company</th><th scope="col">Latest price</th>
-              {fiscalTabs.map((tab) => <th scope="col" className={tab.key === selectedYear ? "selected-column" : ""} key={tab.key}>{tab.label} dividend <span className="column-subtitle">Per current share / net yield</span></th>)}
+              <th scope="col">Security</th><th scope="col">Latest price</th>
+              {fiscalTabs.map((tab) => <th scope="col" className={tab.key === selectedYear ? "selected-column" : ""} key={tab.key}>{tab.label} dividend <span className="column-subtitle">Per share/unit / net yield</span></th>)}
               <th scope="col">Payout interval<span className="column-subtitle">{activeTab.label}</span></th>
               <th scope="col">Gross income<span className="column-subtitle">On your holding</span></th>
               <th scope="col">Net income<span className="column-subtitle">After deductions</span></th>
@@ -250,8 +251,8 @@ export function DividendDashboard({ stocks }: DividendDashboardProps) {
               {derived.rows.map((row, index) => (
                 <tr key={row.symbol}>
                   <td><div className="company-cell"><span className="row-rank">{String(index + 1).padStart(2, "0")}</span>
-                    <div className="stock-cell"><div className="stock-heading"><a href={row.companyUrl} target="_blank" rel="noreferrer">{row.symbol}<Icon name="arrow" /></a><FaceValueBadge stock={row} /></div>
-                      <span className="company-name" title={`${row.name} · Company year end: ${row.fiscalYearEndLabel}`}>{row.name}</span></div>
+                    <div className="stock-cell"><div className="stock-heading"><a href={row.companyUrl} target="_blank" rel="noreferrer">{row.symbol}<Icon name="arrow" /></a>{row.securityType === "etf" && <span className="stock-tag">Shariah ETF</span>}<FaceValueBadge stock={row} /></div>
+                      <span className="company-name" title={`${row.name} · Year end: ${row.fiscalYearEndLabel}`}>{row.name}</span></div>
                   </div></td>
                   <td>{formatCurrency(row.latestPrice)}</td>
                   {fiscalTabs.map((tab) => {
@@ -272,14 +273,14 @@ export function DividendDashboard({ stocks }: DividendDashboardProps) {
                   <td className="net-cash">{formatCurrency(row.netDividendCash, 0)}</td>
                 </tr>
               ))}
-              {derived.rows.length === 0 && <tr><td colSpan={5 + fiscalTabs.length}><div className="empty-state"><Icon name="search" /><h3>No matching companies</h3><p>Try another company name or symbol, or choose a different year.</p><button type="button" onClick={() => setSearch("")}>Clear search</button></div></td></tr>}
+              {derived.rows.length === 0 && <tr><td colSpan={5 + fiscalTabs.length}><div className="empty-state"><Icon name="search" /><h3>No matching securities</h3><p>Try another name or symbol, or choose a different year.</p><button type="button" onClick={() => setSearch("")}>Clear search</button></div></td></tr>}
             </tbody>
           </table>
         </div>
         <div className="table-footer"><span>Showing {derived.rows.length} of {derived.dividendPayers} dividend payers</span><span>All amounts in PKR</span></div>
       </section>
       <footer className="page-footer">
-        <p>January–December totals use announcement dates and each company’s PSX par value. Historical dividends are expressed per current share to match the latest prices.</p>
+        <p>January–December totals use announcement dates and PSX par values. Historical dividends are expressed per current share or ETF unit to match the latest prices.</p>
         <a href={stocks[0]?.indexUrl ?? "https://dps.psx.com.pk/indices/KMIALLSHR"} target="_blank" rel="noreferrer">Source: Pakistan Stock Exchange<Icon name="arrow" /></a>
       </footer>
     </main>

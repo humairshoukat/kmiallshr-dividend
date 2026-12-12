@@ -10,6 +10,12 @@ import { applyFaceValue, fetchFaceValues, requireFaceValueCoverage } from "./fet
 const INDEX_URL = "https://dps.psx.com.pk/indices/KMIALLSHR";
 const PAYOUTS_URL = "https://dps.psx.com.pk/company/payouts";
 const COMPANY_URL = "https://dps.psx.com.pk/company";
+const ETF_URL = "https://dps.psx.com.pk/etf";
+const SHARIAH_URL = "https://www.psx.com.pk/psx/resources-and-tools/islamic-capital-market";
+const SHARIAH_ETFS = [
+  { symbol: "MIIETF", name: "Mahaana Islamic Index ETF" },
+  { symbol: "MZNPETF", name: "Meezan Pakistan ETF" },
+];
 const CONCURRENCY = 3;
 
 function clean(value = "") {
@@ -164,8 +170,9 @@ async function fetchCompanyPayouts(symbol, requestId) {
   return rows;
 }
 
-async function fetchCompanyDetails(symbol) {
-  const html = await fetchText(`${COMPANY_URL}/${symbol}`);
+async function fetchSecurityDetails(symbol, securityType = "company") {
+  const profileUrl = `${securityType === "etf" ? ETF_URL : COMPANY_URL}/${symbol}`;
+  const html = await fetchText(profileUrl);
   const $ = load(html);
   // PSX's AJAX setup sends window.__ps._k as X-Req-Id. Without it,
   // the payout endpoint returns 404 even for valid symbols.
@@ -178,7 +185,7 @@ async function fetchCompanyDetails(symbol) {
 
   if (typeof requestId !== "string" || !requestId.trim()) {
     throw new Error(
-      `PSX company page for ${symbol} is missing its payout request ID; existing data was not changed.`,
+      `PSX ${securityType} page for ${symbol} is missing its payout request ID; existing data was not changed.`,
     );
   }
 
@@ -190,7 +197,18 @@ async function fetchCompanyDetails(symbol) {
     }
   });
 
-  return { fiscalYearEndLabel, requestId };
+  const parsedEtfPrice = securityType === "etf"
+    ? Number(clean($(".quote__price").first().text()).replace(/[^\d.]/g, ""))
+    : null;
+  if (securityType === "etf" && (!Number.isFinite(parsedEtfPrice) || parsedEtfPrice <= 0)) {
+    throw new Error(`PSX ETF page for ${symbol} is missing a readable current price; existing data was not changed.`);
+  }
+
+  const profileName = securityType === "etf"
+    ? clean($(".quote__name").first().text())
+    : "";
+
+  return { fiscalYearEndLabel, requestId, latestPrice: parsedEtfPrice, name: profileName };
 }
 
 async function buildStockRecord(
@@ -198,8 +216,9 @@ async function buildStockRecord(
   sourceAsOf,
   fiscalYears,
   previousRecord,
+  securityType = "company",
 ) {
-  const { fiscalYearEndLabel, requestId } = await fetchCompanyDetails(stock.symbol);
+  const { fiscalYearEndLabel, requestId, latestPrice, name } = await fetchSecurityDetails(stock.symbol, securityType);
   const payoutRows = await fetchCompanyPayouts(stock.symbol, requestId);
   const dividendRows = payoutRows.filter((row) => row.detail.includes("(D)"));
 
@@ -253,12 +272,13 @@ async function buildStockRecord(
 
   return applyFaceValue({
     symbol: stock.symbol,
-    name: stock.name,
-    latestPrice: round(stock.latestPrice),
+    name: name || stock.name,
+    latestPrice: round(latestPrice ?? stock.latestPrice),
     fiscalYearEndLabel,
     sourceAsOf,
-    companyUrl: `${COMPANY_URL}/${stock.symbol}`,
-    indexUrl: INDEX_URL,
+    companyUrl: `${securityType === "etf" ? ETF_URL : COMPANY_URL}/${stock.symbol}`,
+    indexUrl: securityType === "etf" ? SHARIAH_URL : INDEX_URL,
+    securityType,
     fiscalYears,
     currentFiscalYear: fiscalYears.at(-1),
     payouts: payouts.sort((a, b) => a.announcedAt.localeCompare(b.announcedAt)),
@@ -289,13 +309,24 @@ async function main() {
   const outputDir = path.join(process.cwd(), "data");
   const outputFile = path.join(outputDir, "stocks.json");
   const temporaryOutputFile = `${outputFile}.tmp`;
+  const etfOutputFile = path.join(outputDir, "etfs.json");
+  const temporaryEtfOutputFile = `${etfOutputFile}.tmp`;
   const now = new Date();
   const sourceAsOf = sourceDate(now);
   const fiscalYears = getFiscalYearWindow();
   let previousRecords = [];
+  let previousEtfRecords = [];
 
   try {
     previousRecords = JSON.parse(await readFile(outputFile, "utf8"));
+  } catch (error) {
+    if (error?.code !== "ENOENT") {
+      throw error;
+    }
+  }
+
+  try {
+    previousEtfRecords = JSON.parse(await readFile(etfOutputFile, "utf8"));
   } catch (error) {
     if (error?.code !== "ENOENT") {
       throw error;
@@ -314,7 +345,7 @@ async function main() {
   }
 
   const faceValues = await fetchFaceValues(sourceAsOf);
-  requireFaceValueCoverage(constituents, faceValues);
+  requireFaceValueCoverage([...constituents, ...SHARIAH_ETFS], faceValues);
 
   const records = await runPool(
     constituents,
@@ -332,19 +363,40 @@ async function main() {
   );
 
   const sorted = records.sort((a, b) => a.symbol.localeCompare(b.symbol));
+  const previousEtfRecordsBySymbol = new Map(
+    previousEtfRecords.map((record) => [record.symbol, record]),
+  );
+  const etfRecords = await runPool(
+    SHARIAH_ETFS,
+    async (etf) => {
+      const record = await buildStockRecord(
+        { ...etf, ...faceValues.get(etf.symbol) },
+        sourceAsOf,
+        fiscalYears,
+        previousEtfRecordsBySymbol.get(etf.symbol),
+        "etf",
+      );
+      process.stdout.write(`processed ${record.symbol}\n`);
+      return record;
+    },
+    CONCURRENCY,
+  );
+  const sortedEtfs = etfRecords.sort((a, b) => a.symbol.localeCompare(b.symbol));
 
   await mkdir(outputDir, { recursive: true });
-  if (sorted.length !== constituents.length) {
+  if (sorted.length !== constituents.length || sortedEtfs.length !== SHARIAH_ETFS.length) {
     throw new Error(
-      `Expected ${constituents.length} records but built ${sorted.length}; existing data was not changed.`,
+      `Expected ${constituents.length} KMIALLSHR records and ${SHARIAH_ETFS.length} ETF records but built ${sorted.length} and ${sortedEtfs.length}; existing data was not changed.`,
     );
   }
 
   await writeFile(temporaryOutputFile, `${JSON.stringify(sorted, null, 2)}\n`);
+  await writeFile(temporaryEtfOutputFile, `${JSON.stringify(sortedEtfs, null, 2)}\n`);
   await rename(temporaryOutputFile, outputFile);
+  await rename(temporaryEtfOutputFile, etfOutputFile);
 
   process.stdout.write(
-    `wrote all ${sorted.length} current KMIALLSHR records for calendar years ${fiscalYears.join(" and ")} to ${outputFile}\n`,
+    `wrote ${sorted.length} current KMIALLSHR records and ${sortedEtfs.length} Shariah ETF records for calendar years ${fiscalYears.join(" and ")}\n`,
   );
 }
 

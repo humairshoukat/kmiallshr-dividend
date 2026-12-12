@@ -24,9 +24,11 @@ function parseQuotationFaceValues(text) {
   }
   const values = new Map();
   for (const [index, page] of text.split("\f").entries()) {
-    // Only equity tables have all these headers. Debt face values and prices
-    // must never be mistaken for the par value of ordinary shares.
-    if (!/PAID\s+UP/.test(page) || !/\bPAR\b/.test(page) || !/\bSYMBOL\b/.test(page)) continue;
+    // Keep ordinary-share parsing separate from the ETF table. Debt face
+    // values and prices must never be mistaken for security par values.
+    const hasEquityTable = /PAID\s+UP/.test(page) && /\bPAR\b/.test(page);
+    const hasEtfTable = /^\s*ETFs\s*:/im.test(page) && /\bPAR\b/i.test(page);
+    if ((!hasEquityTable && !hasEtfTable) || !/\bSYMBOL\b/.test(page)) continue;
     for (const line of page.split("\n")) {
       const row = line.match(/^\s*\d+\s+.+?\s+([A-Z0-9][A-Z0-9-]{1,15})\s+(?:[\d.,]+|NT|TN)(?=\s)/);
       if (!row) continue;
@@ -44,7 +46,7 @@ function parseQuotationFaceValues(text) {
       values.set(symbol, { faceValue, faceValueSourcePage: index + 1 });
     }
   }
-  if (values.size === 0) throw new Error("PSX quotation contained no readable equity par values.");
+  if (values.size === 0) throw new Error("PSX quotation contained no readable security par values.");
   return values;
 }
 
@@ -133,15 +135,21 @@ async function fetchFaceValues(asOf) {
 }
 
 async function main() {
-  const outputFile = path.join(process.cwd(), "data", "stocks.json");
+  const dataDirectory = path.join(process.cwd(), "data");
+  const outputFile = path.join(dataDirectory, "stocks.json");
+  const etfOutputFile = path.join(dataDirectory, "etfs.json");
   const stocks = JSON.parse(await readFile(outputFile, "utf8"));
+  const etfs = JSON.parse(await readFile(etfOutputFile, "utf8"));
   const asOf = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const values = await fetchFaceValues(asOf);
-  requireFaceValueCoverage(stocks, values);
+  requireFaceValueCoverage([...stocks, ...etfs], values);
   const updatedStocks = stocks.map((stock) => applyFaceValue(stock, values.get(stock.symbol)));
+  const updatedEtfs = etfs.map((etf) => applyFaceValue(etf, values.get(etf.symbol)));
   await writeFile(`${outputFile}.tmp`, `${JSON.stringify(updatedStocks, null, 2)}\n`);
+  await writeFile(`${etfOutputFile}.tmp`, `${JSON.stringify(updatedEtfs, null, 2)}\n`);
   await rename(`${outputFile}.tmp`, outputFile);
-  process.stdout.write(`Updated official face values for all ${updatedStocks.length} stocks using the ${updatedStocks[0].faceValueSourceAsOf} PSX quotation sheet.\n`);
+  await rename(`${etfOutputFile}.tmp`, etfOutputFile);
+  process.stdout.write(`Updated official face values for ${updatedStocks.length} KMIALLSHR stocks and ${updatedEtfs.length} ETFs using the ${updatedStocks[0].faceValueSourceAsOf} PSX quotation sheet.\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
