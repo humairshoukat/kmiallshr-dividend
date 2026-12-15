@@ -170,6 +170,18 @@ async function fetchCompanyPayouts(symbol, requestId) {
   return rows;
 }
 
+function parseQuotePrice($) {
+  const closeNode = $(".quote__price .quote__close").first();
+  const priceNode = closeNode.length ? closeNode : $(".quote__close").first();
+  const raw = priceNode.length
+    ? clean(priceNode.text())
+    : clean($(".quote__price").first().clone().find(".quote__change").remove().end().text());
+  const match = raw.match(/\d[\d,]*(?:\.\d+)?/);
+  const parsed = match ? Number(match[0].replaceAll(",", "")) : Number.NaN;
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 async function fetchSecurityDetails(symbol, securityType = "company") {
   const profileUrl = `${securityType === "etf" ? ETF_URL : COMPANY_URL}/${symbol}`;
   const html = await fetchText(profileUrl);
@@ -197,10 +209,8 @@ async function fetchSecurityDetails(symbol, securityType = "company") {
     }
   });
 
-  const parsedEtfPrice = securityType === "etf"
-    ? Number(clean($(".quote__price").first().text()).replace(/[^\d.]/g, ""))
-    : null;
-  if (securityType === "etf" && (!Number.isFinite(parsedEtfPrice) || parsedEtfPrice <= 0)) {
+  const parsedEtfPrice = securityType === "etf" ? parseQuotePrice($) : null;
+  if (securityType === "etf" && parsedEtfPrice === null) {
     throw new Error(`PSX ETF page for ${symbol} is missing a readable current price; existing data was not changed.`);
   }
 

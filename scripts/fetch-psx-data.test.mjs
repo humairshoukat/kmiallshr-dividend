@@ -343,3 +343,79 @@ test("missing periods cannot merge multiple distinct financial periods", () => {
   ] };
   assert.throws(() => mergeArchivePayouts([stock], [], "2026-11-10"), /Ambiguous PSX payout matches/);
 });
+
+test("ETF pages read the close price and ignore Rs. prefixes and change text", async (t) => {
+  const cases = [
+    {
+      symbol: "MIIETF",
+      priceHtml: `<div class="quote__price"><div class="quote__close">Rs.16.62</div><div class="quote__change change__text--neg"><div class="change__value">-0.02</div><div class="change__percent">(-0.12%)</div></div></div>`,
+      expectedPrice: 16.62,
+    },
+    {
+      symbol: "MZNPETF",
+      priceHtml: `<div class="quote__price"><div class="quote__close">Rs. 1,234.50</div><div class="quote__change"><div class="change__value">+0.15</div><div class="change__percent">(+0.01%)</div></div></div>`,
+      expectedPrice: 1234.5,
+    },
+    {
+      symbol: "MIIETF",
+      priceHtml: `<div class="quote__price">Rs.17.93<div class="quote__change">-0.02 (-0.11%)</div></div>`,
+      expectedPrice: 17.93,
+    },
+  ];
+
+  for (const { symbol, priceHtml, expectedPrice } of cases) {
+    const fetchMock = t.mock.method(globalThis, "fetch", async (url) => {
+      if (url === `https://dps.psx.com.pk/etf/${symbol}`) {
+        return new Response(`
+          <script>window.__ps = {"lc":"en","_k":"etf-request-id"};</script>
+          <div class="quote__name">${symbol} Fund</div>
+          ${priceHtml}
+          <div class="item__head">Fiscal Year End</div><p>June</p>
+        `);
+      }
+      assert.equal(url, "https://dps.psx.com.pk/company/payouts");
+      return new Response(`<table><tbody><tr>
+        <td>June 15, 2026 4:03 PM</td><td>-</td><td>7.5%(i) (D)</td><td>23/06/2026 - 24/06/2026</td>
+      </tr></tbody></table>`);
+    });
+
+    const record = await buildStockRecord(
+      { symbol, name: symbol, ...FACE_VALUE_DATA },
+      "2026-12-15",
+      [2025, 2026],
+      undefined,
+      "etf",
+    );
+    assert.equal(record.latestPrice, expectedPrice);
+    assert.equal(record.name, `${symbol} Fund`);
+    assert.equal(record.securityType, "etf");
+    assert.equal(record.companyUrl, `https://dps.psx.com.pk/etf/${symbol}`);
+    assert.equal(record.summary.fy26.totalDividendPerShare, 0.75);
+    fetchMock.mock.restore();
+  }
+});
+
+test("ETF pages reject unreadable close prices without falling back to change text", async (t) => {
+  for (const priceHtml of [
+    `<div class="quote__price"><div class="quote__close">--</div><div class="quote__change">-0.02 (-0.12%)</div></div>`,
+    `<div class="quote__price"><div class="quote__close"></div><div class="quote__change">0.05 (+0.30%)</div></div>`,
+    `<div class="quote__price"><div class="quote__close">Rs.0.00</div></div>`,
+  ]) {
+    const fetchMock = t.mock.method(globalThis, "fetch", async () => new Response(`
+      <script>window.__ps = {"lc":"en","_k":"etf-request-id"};</script>
+      ${priceHtml}
+    `));
+    await assert.rejects(
+      buildStockRecord(
+        { symbol: "MIIETF", name: "Mahaana Islamic Index ETF", ...FACE_VALUE_DATA },
+        "2026-12-15",
+        [2025, 2026],
+        undefined,
+        "etf",
+      ),
+      /PSX ETF page for MIIETF is missing a readable current price/,
+    );
+    assert.equal(fetchMock.mock.callCount(), 1);
+    fetchMock.mock.restore();
+  }
+});
