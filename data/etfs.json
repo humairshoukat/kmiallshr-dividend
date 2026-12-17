@@ -2,9 +2,9 @@
   {
     "symbol": "MIIETF",
     "name": "Mahaana Islamic Index ETF",
-    "latestPrice": 16.6,
+    "latestPrice": 16.42,
     "fiscalYearEndLabel": "June",
-    "sourceAsOf": "2026-12-15",
+    "sourceAsOf": "2026-12-17",
     "companyUrl": "https://dps.psx.com.pk/etf/MIIETF",
     "indexUrl": "https://www.psx.com.pk/psx/resources-and-tools/islamic-capital-market",
     "securityType": "etf",
@@ -36,8 +36,8 @@
       }
     ],
     "faceValue": 10,
-    "faceValueSourceUrl": "https://dps.psx.com.pk/download/quote/2026-12-14.pdf",
-    "faceValueSourceAsOf": "2026-12-14",
+    "faceValueSourceUrl": "https://dps.psx.com.pk/download/quote/2026-12-17.pdf",
+    "faceValueSourceAsOf": "2026-12-17",
     "faceValueSourcePage": 24,
     "dividendPerShareBasis": "current-face-value",
     "summary": {
@@ -58,9 +58,9 @@
   {
     "symbol": "MZNPETF",
     "name": "Meezan Pakistan ETF",
-    "latestPrice": 17.92,
+    "latestPrice": 17.74,
     "fiscalYearEndLabel": "June",
-    "sourceAsOf": "2026-12-15",
+    "sourceAsOf": "2026-12-17",
     "companyUrl": "https://dps.psx.com.pk/etf/MZNPETF",
     "indexUrl": "https://www.psx.com.pk/psx/resources-and-tools/islamic-capital-market",
     "securityType": "etf",
@@ -92,8 +92,8 @@
       }
     ],
     "faceValue": 10,
-    "faceValueSourceUrl": "https://dps.psx.com.pk/download/quote/2026-12-14.pdf",
-    "faceValueSourceAsOf": "2026-12-14",
+    "faceValueSourceUrl": "https://dps.psx.com.pk/download/quote/2026-12-17.pdf",
+    "faceValueSourceAsOf": "2026-12-17",
     "faceValueSourcePage": 24,
     "dividendPerShareBasis": "current-face-value",
     "summary": {
