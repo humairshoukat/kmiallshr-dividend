@@ -2,9 +2,9 @@
   {
     "symbol": "MIIETF",
     "name": "Mahaana Islamic Index ETF",
-    "latestPrice": 16.29,
+    "latestPrice": 16.28,
     "fiscalYearEndLabel": "June",
-    "sourceAsOf": "2026-12-26",
+    "sourceAsOf": "2026-12-28",
     "companyUrl": "https://dps.psx.com.pk/etf/MIIETF",
     "indexUrl": "https://www.psx.com.pk/psx/resources-and-tools/islamic-capital-market",
     "securityType": "etf",
@@ -58,9 +58,9 @@
   {
     "symbol": "MZNPETF",
     "name": "Meezan Pakistan ETF",
-    "latestPrice": 17.58,
+    "latestPrice": 17.52,
     "fiscalYearEndLabel": "June",
-    "sourceAsOf": "2026-12-26",
+    "sourceAsOf": "2026-12-28",
     "companyUrl": "https://dps.psx.com.pk/etf/MZNPETF",
     "indexUrl": "https://www.psx.com.pk/psx/resources-and-tools/islamic-capital-market",
     "securityType": "etf",
